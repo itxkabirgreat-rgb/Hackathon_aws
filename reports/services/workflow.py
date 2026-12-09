@@ -74,6 +74,10 @@ def process_new_report(report, image_file=None):
     fraud_reasons, awaiting_review, matching_failed}.
     """
     processed = None
+    if image_file is not None:
+        # Never store the raw upload (it may carry EXIF data); only the
+        # re-encoded copy saved below is kept.
+        report.image = None
     if image_file is not None or (report.image and report.image.name):
         source = image_file if image_file is not None else report.image
         try:
@@ -163,6 +167,8 @@ def claim_match(match, user, answer):
     )
     lost = match.lost_report
     found = match.found_report
+    # Fast-fail checks on current state; authoritative rechecks happen
+    # inside the transaction below.
     _require(
         user, lost.status == Report.STATUS_OPEN and found.status == Report.STATUS_OPEN,
         "Both reports must be OPEN to start a claim.",
@@ -197,12 +203,29 @@ def claim_match(match, user, answer):
         )
 
     with transaction.atomic():
-        # Recheck states right before writing (SQLite-friendly).
+        # Lock both reports, then validate against fresh state so two
+        # overlapping claims cannot both pass.
+        list(
+            Report.objects.select_for_update()
+            .filter(pk__in=[lost.pk, found.pk])
+            .order_by("pk")
+        )
         match.refresh_from_db()
         lost.refresh_from_db()
         found.refresh_from_db()
         if match.status != Match.STATUS_SUGGESTED:
             raise WorkflowError("The suggestion is no longer available.")
+        _require(
+            user,
+            lost.status == Report.STATUS_OPEN
+            and found.status == Report.STATUS_OPEN,
+            "Both reports must be OPEN to start a claim.",
+        )
+        _require(
+            user, not _has_active_claim_elsewhere(match),
+            "One of these reports is already part of an active recovery "
+            "claim.",
+        )
         match.claim_answer = str(answer).strip()
         match.claim_requested_at = timezone.now()
         match.status = Match.STATUS_CLAIM_REQUESTED
@@ -346,6 +369,7 @@ def give_contact_consent(match, user, consent, contact_note=""):
                 title="Contact consent received",
                 message="The other participant agreed to share contacts. "
                        "Give yours to unlock the exchange.",
+                refresh=True,
             )
     return match
 

@@ -487,3 +487,99 @@ class TestAliSaraFullRecovery:
         assert Match.objects.filter(
             lost_report=lost_report, found_report=found_report
         ).count() == 1
+
+
+@pytest.mark.django_db
+class TestReviewFixes:
+    def test_matching_failure_is_reported(self, monkeypatch):
+        owner = h.make_user("ali")
+        h.make_report(owner, "LOST")
+        found = h.make_report(h.make_user("sara"), "FOUND")
+
+        def boom(report):
+            raise RuntimeError("db down")
+
+        monkeypatch.setattr(matching, "_generate", boom)
+        with pytest.raises(RuntimeError):
+            matching.generate_matches_for_report(found)
+        result = workflow.process_new_report(found)
+        assert result["matching_failed"] is True
+        assert result["matches"] == []
+        found.refresh_from_db()  # report is kept
+        assert found.pk
+
+    def test_claim_exclusivity_rechecked_inside_transaction(
+        self, monkeypatch
+    ):
+        from reports.services import fraud
+
+        owner = h.make_user("ali")
+        lost = h.make_report(owner, "LOST")
+        found_a = h.make_report(h.make_user("sara"), "FOUND")
+        found_b = h.make_report(h.make_user("omar"), "FOUND")
+        match_a = matching.generate_matches_for_report(found_a)[0]
+        match_b = matching.generate_matches_for_report(found_b)[0]
+        stale_b = Match.objects.get(pk=match_b.pk)
+        real = fraud.evaluate_claim_fraud
+
+        fired = []
+
+        def racing(user, match, answer):
+            # A competing claim lands after the early checks passed.
+            if fired:
+                return real(user, match, answer)
+            fired.append(1)
+            workflow.claim_match(
+                Match.objects.get(pk=match_a.pk), owner, "A space sticker"
+            )
+            return real(user, match, answer)
+
+        monkeypatch.setattr(fraud, "evaluate_claim_fraud", racing)
+        with pytest.raises(WorkflowError):
+            workflow.claim_match(stale_b, owner, "A different answer here")
+        match_b.refresh_from_db()
+        assert match_b.status == Match.STATUS_SUGGESTED
+        lost.refresh_from_db()
+        assert lost.status == Report.STATUS_CLAIM_PENDING
+
+    def test_repeated_consent_notification_is_refreshed(self):
+        match, owner, finder = build_matched_pair()
+        workflow.claim_match(match, owner, "A space sticker")
+        workflow.respond_to_claim(match, finder, "accept")
+        workflow.give_contact_consent(match, owner, False)
+        note = Notification.objects.get(
+            recipient=finder, notification_type="CONTACT_CONSENT_RECEIVED"
+        )
+        note.is_read = True
+        note.save()
+        match.refresh_from_db()
+        match.owner_contact_consent = False
+        workflow.give_contact_consent(match, owner, True)
+        note.refresh_from_db()
+        assert note.is_read is False
+        assert "agreed" in note.message
+
+    def test_raw_upload_not_stored(self, settings):
+        import io
+        import os
+
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (40, 40), (10, 200, 10)).save(buf, "PNG")
+        upload = SimpleUploadedFile(
+            "orig_upload.png", buf.getvalue(), content_type="image/png"
+        )
+        user = h.make_user("ali")
+        report = Report(
+            reporter=user, report_type="LOST", title="t" * 10,
+            description="d" * 50, category="ELECTRONICS",
+            event_datetime=h.hours_ago(5), image=upload,
+        )
+        workflow.process_new_report(report, upload)
+        files = [
+            f for _r, _d, fs in os.walk(settings.MEDIA_ROOT) for f in fs
+        ]
+        assert len(files) == 1
+        assert "orig_upload" not in files[0]

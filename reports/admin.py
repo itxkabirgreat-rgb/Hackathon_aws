@@ -25,9 +25,17 @@ class ReportAdmin(admin.ModelAdmin):
             report.save(update_fields=["fraud_reviewed", "updated_at"])
             cleared += 1
             if report.status == Report.STATUS_OPEN:
-                suggestions += len(
-                    matching_service.generate_matches_for_report(report)
-                )
+                try:
+                    suggestions += len(
+                        matching_service.generate_matches_for_report(report)
+                    )
+                except Exception:  # noqa: BLE001
+                    self.message_user(
+                        request,
+                        f"Matching failed for report {report.pk}; it was "
+                        f"cleared and can be retried.",
+                        messages.WARNING,
+                    )
         self.message_user(
             request,
             f"Cleared {cleared} high-risk report(s); matching produced "

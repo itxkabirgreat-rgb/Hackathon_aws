@@ -18,7 +18,6 @@ from rest_framework.views import APIView
 from reports import permissions as app_permissions
 from reports import serializers as app_serializers
 from reports.models import Match, Notification, Report
-from reports.services import images as image_service
 from reports.services import notifications as notification_service
 from reports.services import workflow
 
@@ -152,17 +151,18 @@ class ReportListCreateView(APIView):
         serializer.is_valid(raise_exception=True)
 
         image_file = request.FILES.get("image")
-        if image_file is not None:
-            try:
-                image_service.validate_uploaded_image(image_file)
-            except DjangoValidationError as exc:
-                return Response(
-                    {"image": exc.messages},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-        report = serializer.save(reporter=request.user)
-        result = workflow.process_new_report(report, image_file=image_file)
+        data = dict(serializer.validated_data)
+        data.pop("image", None)
+        report = Report(reporter=request.user, **data)
+        try:
+            result = workflow.process_new_report(
+                report, image_file=image_file
+            )
+        except DjangoValidationError as exc:
+            return Response(
+                {"image": exc.messages},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         awaiting = result["awaiting_review"]
         if awaiting:
@@ -182,14 +182,20 @@ class ReportListCreateView(APIView):
                 f"{len(result['matches'])} potential match(es) were found."
             )
 
+        # SUGGESTED matches are hidden from the finder, so only the
+        # LOST owner receives them.
+        suggestions = []
+        if result["report"].report_type == Report.TYPE_LOST:
+            suggestions = app_serializers.MatchListSerializer(
+                result["matches"], many=True, context={"request": request}
+            ).data
+
         return Response(
             {
                 "report": app_serializers.ReportSerializer(
                     result["report"], context={"request": request}
                 ).data,
-                "suggestions": app_serializers.MatchListSerializer(
-                    result["matches"], many=True, context={"request": request}
-                ).data,
+                "suggestions": suggestions,
                 "fraud_level": result["fraud_level"],
                 "fraud_score": result["fraud_score"],
                 "fraud_reasons": result["fraud_reasons"],

@@ -7,8 +7,13 @@ unique (recipient, match, notification_type) constraint.
 from reports.models import Notification
 
 
-def create_notification(recipient, match, notification_type, title, message=""):
-    """Safely create a notification, never raising on duplicates."""
+def create_notification(recipient, match, notification_type, title, message="",
+                        refresh=False):
+    """Safely create a notification, never raising on duplicates.
+
+    With refresh=True an existing notification is updated and marked
+    unread again, so a repeated event is not silently dropped.
+    """
     if recipient is None or match is None:
         return None, False
     notification, created = Notification.objects.get_or_create(
@@ -17,6 +22,11 @@ def create_notification(recipient, match, notification_type, title, message=""):
         notification_type=notification_type,
         defaults={"title": title[:180], "message": message or ""},
     )
+    if refresh and not created:
+        notification.title = title[:180]
+        notification.message = message or ""
+        notification.is_read = False
+        notification.save(update_fields=["title", "message", "is_read"])
     return notification, created
 
 

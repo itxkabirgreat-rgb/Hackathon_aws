@@ -247,15 +247,16 @@ def generate_matches_for_report(report):
     """Generate, persist and announce ranked match suggestions.
 
     Idempotent: re-running never duplicates Match rows.  Returns the
-    current SUGGESTED matches for this report, best first.
+    current SUGGESTED matches for this report, best first.  Errors are
+    logged and re-raised so callers can report a matching failure.
     """
     try:
         return _generate(report)
-    except Exception:  # noqa: BLE001
+    except Exception:
         logger.exception(
             "Matching failed for report %s", getattr(report, "pk", None)
         )
-        return []
+        raise
 
 
 def _generate(report):

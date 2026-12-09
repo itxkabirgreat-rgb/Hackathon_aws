@@ -179,7 +179,7 @@ Base path `/api/`. Authenticate with `Authorization: Token <token>`.
 | POST | `/api/auth/register/` | create user, returns token and safe user data |
 | POST | `/api/auth/login/` | returns token |
 | POST | `/api/auth/logout/` | deletes token |
-| GET, POST | `/api/reports/` | list own reports, create report (JSON or multipart), returns suggestions and fraud info |
+| GET, POST | `/api/reports/` | list own reports, create report (JSON or multipart), returns fraud info. `suggestions` is filled only for LOST reports (finders never see SUGGESTED matches). The raw upload is not stored, only the re-encoded EXIF-stripped copy. Staff match views show consent state but not contact notes |
 | GET | `/api/reports/mine/` | own reports, newest first |
 | GET | `/api/reports/{id}/` | report detail (reporter or staff) |
 | GET | `/api/matches/` | matches visible to the user |

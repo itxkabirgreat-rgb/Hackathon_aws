@@ -228,7 +228,10 @@ class MatchFinderSerializer(_MatchDetailBase):
 
 
 class MatchStaffSerializer(_MatchDetailBase):
-    """Staff view: full match internals for review."""
+    """Staff view: match internals for review.
+
+    Contact notes are deliberately omitted: staff see consent state only.
+    """
 
     claim_answer = serializers.CharField(read_only=True)
     claim_requested_at = serializers.DateTimeField(read_only=True)
@@ -238,8 +241,6 @@ class MatchStaffSerializer(_MatchDetailBase):
     claim_fraud_reviewed = serializers.BooleanField(read_only=True)
     owner_contact_consent = serializers.BooleanField(read_only=True)
     finder_contact_consent = serializers.BooleanField(read_only=True)
-    owner_contact_note = serializers.CharField(read_only=True)
-    finder_contact_note = serializers.CharField(read_only=True)
     finder_handed_over_at = serializers.DateTimeField(read_only=True)
     owner_received_at = serializers.DateTimeField(read_only=True)
     lost_reporter = serializers.CharField(
@@ -255,7 +256,6 @@ class MatchStaffSerializer(_MatchDetailBase):
             "claim_fraud_score", "claim_fraud_level",
             "claim_fraud_reasons", "claim_fraud_reviewed",
             "owner_contact_consent", "finder_contact_consent",
-            "owner_contact_note", "finder_contact_note",
             "finder_handed_over_at", "owner_received_at",
             "lost_reporter", "found_reporter",
         )

@@ -108,10 +108,46 @@ class TestReports:
         }
         resp = client_for(finder).post("/api/reports/", payload, format="json")
         assert resp.status_code == 201, resp.data
-        assert len(resp.data["suggestions"]) == 1
+        # SUGGESTED matches are hidden from the finder.
+        assert resp.data["suggestions"] == []
+        assert Match.objects.filter(status=Match.STATUS_SUGGESTED).count() == 1
         report = Report.objects.get(pk=resp.data["report"]["id"])
         assert report.reporter == finder
         assert report.status == Report.STATUS_OPEN  # status not writable
+
+    def test_create_lost_report_returns_suggestions_to_owner(self):
+        owner = h.make_user("ali")
+        finder = h.make_user("sara")
+        h.make_report(finder, "FOUND")
+        payload = {
+            "report_type": "LOST",
+            "title": "Lost black Samsung Galaxy smartphone",
+            "description": (
+                "I lost my black Samsung Galaxy smartphone in the central "
+                "library on the third floor. It has a cracked screen."
+            ),
+            "category": "ELECTRONICS",
+            "brand_model": "Samsung Galaxy S21",
+            "color": "black",
+            "location": "Central library, third floor",
+            "event_datetime": h.hours_ago(48).isoformat(),
+        }
+        resp = client_for(owner).post("/api/reports/", payload, format="json")
+        assert resp.status_code == 201, resp.data
+        assert len(resp.data["suggestions"]) == 1
+
+    def test_staff_match_view_has_no_contact_notes(self, pair):
+        match, owner, finder = pair
+        match.owner_contact_note = "0300-1111111"
+        match.finder_contact_note = "0300-2222222"
+        match.save()
+        staff = h.make_user("boss")
+        staff.is_staff = True
+        staff.save()
+        data = client_for(staff).get(f"/api/matches/{match.pk}/").data
+        assert "owner_contact_note" not in data
+        assert "finder_contact_note" not in data
+        assert "owner_contact_consent" in data
 
     def test_found_requires_question_and_no_future(self):
         user = h.make_user("sara")
