@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Matches{% endblock %}
+{% block content %}
+<h2 class="mb-3">Matches</h2>
+<div class="row g-3">
+{% for m in matches %}
+  <div class="col-lg-6"><div class="card tk-card h-100"><div class="card-body">
+    <div class="d-flex justify-content-between">
+      <h5>{{ m.lost_report.title }} <small class="text-muted">&harr;</small> {{ m.found_report.title }}</h5>
+      <div><span class="badge badge-level-{{ m.match_level }}">{{ m.match_level }}</span> <strong>{{ m.score }}</strong></div>
+    </div>
+    <p class="mb-2"><span class="badge badge-status-{{ m.status }}">{{ m.get_status_display }}</span> <span class="small text-muted">{{ m.found_report.get_category_display }}</span></p>
+    <div class="small mb-2">
+      {% for name, value in m.attribute_scores.items %}<span class="badge bg-light text-dark border">{{ name }}: {{ value }}</span> {% endfor %}
+    </div>
+    <ul class="small">{% for reason in m.matching_reasons|slice:":3" %}<li>{{ reason }}</li>{% endfor %}</ul>
+    <a class="btn btn-sm btn-accent" href="{% url 'match-detail' m.pk %}">Review</a>
+  </div></div></div>
+{% empty %}<p class="text-muted">No matches yet. New suggestions appear here as soon as a likely candidate is reported.</p>{% endfor %}
+</div>
+{% endblock %}

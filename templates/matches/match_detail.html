@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Match #{{ match.pk }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="mb-0">Match #{{ match.pk }}</h2>
+  <div><span class="badge badge-level-{{ match.match_level }}">{{ match.match_level }}</span> <strong>{{ match.score }}</strong>/100
+    <span class="badge badge-status-{{ match.status }}">{{ match.get_status_display }}</span></div>
+</div>
+<p class="text-muted">{{ match.confidence_note }}. This is a suggestion, not proof of ownership.</p>
+
+<div class="row g-3 mb-3">
+  {% if is_owner or is_staff_view %}
+  <div class="col-md-6"><div class="card tk-card h-100"><div class="card-body">
+    <h5>Lost report</h5>
+    <p class="mb-1"><strong>{{ lost.title }}</strong></p><p class="small">{{ lost.description }}</p>
+    <div class="small text-muted">{{ lost.get_category_display }} &middot; {{ lost.brand_model }} &middot; {{ lost.color }} &middot; {{ lost.location }}</div>
+    {% if lost.image %}<img class="tk-photo mt-2" src="{{ lost.image.url }}" alt="">{% endif %}
+  </div></div></div>
+  {% endif %}
+  <div class="col-md-6"><div class="card tk-card h-100"><div class="card-body">
+    <h5>Found report</h5>
+    <p class="mb-1"><strong>{{ found.title }}</strong></p><p class="small">{{ found.description }}</p>
+    <div class="small text-muted">{{ found.get_category_display }} &middot; {{ found.brand_model }} &middot; {{ found.color }} &middot; {{ found.location }}</div>
+    {% if found.image %}<img class="tk-photo mt-2" src="{{ found.image.url }}" alt="">{% endif %}
+  </div></div></div>
+  {% if is_finder %}
+  <div class="col-md-6"><div class="card tk-card h-100"><div class="card-body">
+    <h5>Claimed lost item</h5>
+    <p class="mb-1"><strong>{{ lost.title }}</strong></p><p class="small">{{ lost.description }}</p>
+  </div></div></div>
+  {% endif %}
+</div>
+
+<div class="card tk-card mb-3"><div class="card-body">
+  <h5>Why this was suggested</h5>
+  <ul>{% for reason in match.matching_reasons %}<li>{{ reason }}</li>{% endfor %}</ul>
+  <div>{% for name, value in attribute_scores.items %}<span class="badge bg-light text-dark border">{{ name }}: {{ value }}</span> {% endfor %}</div>
+</div></div>
+
+{% if show_question and found.verification_question %}
+<div class="card tk-card mb-3"><div class="card-body">
+  <h5>Verification question</h5>
+  <p class="mb-0">{{ found.verification_question }}</p>
+  {% if show_claim_answer %}<hr><h6>Owner's answer</h6><p class="mb-0">{{ match.claim_answer }}</p>
+    {% if match.claim_fraud_level == "MEDIUM" %}<div class="alert alert-warning mt-2 mb-0">Automated checks flagged this claim: {% for r in match.claim_fraud_reasons %}{{ r }} {% endfor %}</div>{% endif %}
+  {% endif %}
+</div></div>
+{% endif %}
+
+{% if contacts %}
+<div class="card tk-card mb-3 border-success"><div class="card-body">
+  <h5>Shared contacts</h5>
+  <p class="mb-1"><strong>Owner ({{ contacts.owner.username }}):</strong> {{ contacts.owner.email }} {{ contacts.owner.contact_note }}</p>
+  <p class="mb-0"><strong>Finder ({{ contacts.finder.username }}):</strong> {{ contacts.finder.email }} {{ contacts.finder.contact_note }}</p>
+</div></div>
+{% endif %}
+
+{% if actions.claim %}
+<div class="card tk-card mb-3"><div class="card-body">
+  <h5>Claim this item</h5>
+  <form method="post" action="{% url 'match-claim' match.pk %}">{% csrf_token %}
+    <label class="form-label" for="answer">Your answer to the verification question</label>
+    <textarea class="form-control mb-2" name="answer" id="answer" rows="2" required></textarea>
+    <button class="btn btn-accent" type="submit">Submit claim</button>
+  </form>
+</div></div>
+{% endif %}
+
+<div class="d-flex flex-wrap gap-2">
+  {% if actions.decline %}
+  <form method="post" action="{% url 'match-decline' match.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit">Not my item</button></form>
+  {% endif %}
+  {% if actions.respond %}
+  <form method="post" action="{% url 'match-respond' match.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="accept"><button class="btn btn-success" type="submit">Accept claim</button></form>
+  <form method="post" action="{% url 'match-respond' match.pk %}">{% csrf_token %}<input type="hidden" name="decision" value="reject"><button class="btn btn-outline-danger" type="submit">Reject claim</button></form>
+  {% endif %}
+  {% if actions.mark_handover %}
+  <form method="post" action="{% url 'match-handover' match.pk %}">{% csrf_token %}<button class="btn btn-accent" type="submit">Mark item handed over</button></form>
+  {% endif %}
+  {% if actions.confirm_receipt %}
+  <form method="post" action="{% url 'match-confirm' match.pk %}">{% csrf_token %}<button class="btn btn-success" type="submit">Confirm I received my item</button></form>
+  {% endif %}
+  {% if actions.cancel %}
+  <form method="post" action="{% url 'match-cancel' match.pk %}">{% csrf_token %}<button class="btn btn-outline-danger" type="submit">Cancel claim</button></form>
+  {% endif %}
+</div>
+
+{% if actions.consent %}
+<div class="card tk-card mt-3"><div class="card-body">
+  <h5>Share contact details</h5>
+  <p class="small text-muted">Your registered email is shared only when both of you agree.</p>
+  <form method="post" action="{% url 'match-consent' match.pk %}">{% csrf_token %}
+    <input class="form-control mb-2" name="contact_note" maxlength="300" placeholder="Optional note, e.g. phone number or meeting spot">
+    <button class="btn btn-accent" type="submit">I agree to share my contact</button>
+  </form>
+</div></div>
+{% endif %}
+{% endblock %}

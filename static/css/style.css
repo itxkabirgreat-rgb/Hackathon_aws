@@ -1,0 +1,23 @@
+:root { --tk-primary: #1e3a8a; --tk-accent: #14b8a6; --tk-bg: #f4f6fb; }
+body { background: var(--tk-bg); min-height: 100vh; display: flex; flex-direction: column; }
+main { flex: 1; }
+.tk-navbar { background: var(--tk-primary); }
+.tk-accent { color: var(--tk-accent); }
+.btn-accent { background: var(--tk-accent); color: #fff; border: 0; }
+.btn-accent:hover { background: #0f9488; color: #fff; }
+.tk-hero { background: linear-gradient(135deg, var(--tk-primary), #2563eb); color: #fff; border-radius: 1rem; padding: 4rem 2rem; }
+.tk-card { border: 0; border-radius: .75rem; box-shadow: 0 2px 10px rgba(30, 58, 138, .08); }
+.tk-stat { font-size: 2rem; font-weight: 700; color: var(--tk-primary); }
+.tk-thumb { width: 56px; height: 56px; object-fit: cover; border-radius: .5rem; }
+.tk-photo { max-width: 100%; max-height: 260px; border-radius: .5rem; }
+.tk-step { width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--tk-accent); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.badge-status-OPEN, .badge-status-SUGGESTED { background: #2563eb; }
+.badge-status-CLAIM_PENDING, .badge-status-CLAIM_REQUESTED, .badge-status-HANDOVER_PENDING { background: #d97706; }
+.badge-status-APPROVED, .badge-status-CONTACT_SHARED { background: #0891b2; }
+.badge-status-RESOLVED, .badge-status-COMPLETED { background: #16a34a; }
+.badge-status-REJECTED_BY_OWNER, .badge-status-REJECTED_BY_FINDER, .badge-status-CANCELLED { background: #6b7280; }
+.badge-level-STRONG { background: #16a34a; }
+.badge-level-POSSIBLE { background: #d97706; }
+.badge-level-REVIEW { background: #6b7280; }
+.notification-unread { border-left: 4px solid var(--tk-accent); background: #fff; }
+.notification-read { opacity: .75; }

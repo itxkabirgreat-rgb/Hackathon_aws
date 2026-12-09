@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Report saved{% endblock %}
+{% block content %}
+<div class="card tk-card mb-4"><div class="card-body">
+  <h2>Report saved</h2>
+  <p>"{{ report.title }}" was submitted as a {{ report.get_report_type_display|lower }} report.</p>
+  {% if result.awaiting_review %}
+    <div class="alert alert-warning">This report was flagged by our automated checks and is awaiting staff review. It will not be matched until staff clear it.
+      <ul class="mb-0">{% for reason in result.fraud_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+  {% elif result.matching_failed %}
+    <div class="alert alert-danger">Your report was saved, but matching could not complete. Please contact support or try again later.</div>
+  {% else %}
+    {% if result.fraud_level == "MEDIUM" %}
+    <div class="alert alert-warning">Some automated checks noted: <ul class="mb-0">{% for reason in result.fraud_reasons %}<li>{{ reason }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% if report.report_type == "LOST" %}
+      <h5>Suggested matches ({{ result.matches|length }})</h5>
+      {% for m in result.matches %}
+        <div class="d-flex justify-content-between border-bottom py-2"><span>{{ m.found_report.title }}</span><span><span class="badge badge-level-{{ m.match_level }}">{{ m.match_level }} {{ m.score }}</span> <a class="btn btn-sm btn-outline-primary" href="{% url 'match-detail' m.pk %}">Review</a></span></div>
+      {% empty %}<p class="text-muted">No matches yet. We will notify you when a likely match appears.</p>{% endfor %}
+    {% else %}
+      <p>{{ result.matches|length }} potential owner match{{ result.matches|length|pluralize:"es" }} found. Matched owners were notified and must answer your verification question before you decide.</p>
+    {% endif %}
+  {% endif %}
+  <a class="btn btn-accent" href="{% url 'my-reports' %}">My reports</a>
+  <a class="btn btn-outline-secondary" href="{% url 'report-create' %}">Submit another</a>
+</div></div>
+{% endblock %}

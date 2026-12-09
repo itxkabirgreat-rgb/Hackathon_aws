@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<h2 class="mb-3">My reports</h2>
+<div class="card tk-card"><div class="table-responsive"><table class="table align-middle mb-0">
+  <thead><tr><th></th><th>Title</th><th>Type</th><th>Category</th><th>Event date</th><th>Status</th><th>Created</th></tr></thead>
+  <tbody>
+  {% for r in reports %}
+  <tr>
+    <td>{% if r.image %}<img class="tk-thumb" src="{{ r.image.url }}" alt="">{% endif %}</td>
+    <td><a href="{% url 'report-detail' r.pk %}">{{ r.title }}</a>{% if r.fraud_level == "HIGH" and not r.fraud_reviewed %} <span class="badge bg-warning text-dark">awaiting review</span>{% endif %}</td>
+    <td>{{ r.get_report_type_display }}</td><td>{{ r.get_category_display }}</td>
+    <td>{{ r.event_datetime|date:"M d, Y H:i" }}</td>
+    <td><span class="badge badge-status-{{ r.status }}">{{ r.get_status_display }}</span></td>
+    <td>{{ r.created_at|date:"M d, H:i" }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="7" class="text-center text-muted py-4">No reports yet.</td></tr>{% endfor %}
+  </tbody></table></div></div>
+{% endblock %}

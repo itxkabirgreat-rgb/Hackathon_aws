@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ report.title }}{% endblock %}
+{% block content %}
+<div class="card tk-card"><div class="card-body">
+  <h2>{{ report.title }} <span class="badge bg-secondary">{{ report.get_report_type_display }}</span> <span class="badge badge-status-{{ report.status }}">{{ report.get_status_display }}</span></h2>
+  {% if report.image %}<img class="tk-photo mb-3" src="{{ report.image.url }}" alt="">{% endif %}
+  <p>{{ report.description }}</p>
+  <dl class="row">
+    <dt class="col-sm-3">Category</dt><dd class="col-sm-9">{{ report.get_category_display }}</dd>
+    <dt class="col-sm-3">Brand / model</dt><dd class="col-sm-9">{{ report.brand_model|default:"-" }}</dd>
+    <dt class="col-sm-3">Colour</dt><dd class="col-sm-9">{{ report.color|default:"-" }}</dd>
+    <dt class="col-sm-3">Distinctive features</dt><dd class="col-sm-9">{{ report.distinctive_features|default:"-" }}</dd>
+    <dt class="col-sm-3">Location</dt><dd class="col-sm-9">{{ report.location }}</dd>
+    <dt class="col-sm-3">When</dt><dd class="col-sm-9">{{ report.event_datetime|date:"M d, Y H:i" }}</dd>
+    {% if report.verification_question %}<dt class="col-sm-3">Verification question</dt><dd class="col-sm-9">{{ report.verification_question }}</dd>{% endif %}
+  </dl>
+  {% if report.fraud_level != "LOW" %}<div class="alert alert-warning">Automated checks: {{ report.fraud_level }}. {% for r in report.fraud_reasons %}{{ r }} {% endfor %}</div>{% endif %}
+</div></div>
+{% endblock %}
