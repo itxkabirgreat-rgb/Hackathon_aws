@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}New report{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+<div class="card tk-card"><div class="card-body p-4">
+  <h2 class="mb-3">Submit a report</h2>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    {% for field in form %}
+    <div class="mb-3" {% if field.name == 'verification_question' %}id="vq-group"{% endif %}>
+      <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+      {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <button class="btn btn-accent" type="submit">Submit report</button>
+  </form>
+</div></div></div></div>
+<script>
+  (function () {
+    var type = document.getElementById("id_report_type");
+    var group = document.getElementById("vq-group");
+    function sync() { group.style.display = type.value === "FOUND" ? "" : "none"; }
+    type.addEventListener("change", sync); sync();
+  })();
+</script>
+{% endblock %}

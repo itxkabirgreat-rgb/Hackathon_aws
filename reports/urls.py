@@ -1,8 +1,9 @@
 """URL routes for the reports app: REST API under /api/."""
 
+from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from reports import api_views
+from reports import api_views, views
 
 api_urlpatterns = [
     path("auth/register/", api_views.RegisterView.as_view(), name="api-register"),
@@ -26,7 +27,27 @@ api_urlpatterns = [
     path("notifications/<int:pk>/read/", api_views.NotificationReadView.as_view(), name="api-notification-read"),
 ]
 
-# Website routes (templates) are added here by the frontend feature.
-web_urlpatterns = []
+web_urlpatterns = [
+    path("", views.home, name="home"),
+    path("register/", views.register, name="register"),
+    path("login/", auth_views.LoginView.as_view(), name="login"),
+    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("dashboard/", views.dashboard, name="dashboard"),
+    path("reports/new/", views.report_create, name="report-create"),
+    path("reports/mine/", views.my_reports, name="my-reports"),
+    path("reports/<int:pk>/", views.report_detail, name="report-detail"),
+    path("matches/", views.match_list, name="match-list"),
+    path("matches/<int:pk>/", views.match_detail, name="match-detail"),
+    path("matches/<int:pk>/claim/", views.match_claim, name="match-claim"),
+    path("matches/<int:pk>/decline/", views.match_decline, name="match-decline"),
+    path("matches/<int:pk>/respond/", views.match_respond, name="match-respond"),
+    path("matches/<int:pk>/consent/", views.match_consent, name="match-consent"),
+    path("matches/<int:pk>/handover/", views.match_handover, name="match-handover"),
+    path("matches/<int:pk>/confirm/", views.match_confirm, name="match-confirm"),
+    path("matches/<int:pk>/cancel/", views.match_cancel, name="match-cancel"),
+    path("notifications/", views.notification_list, name="notification-list"),
+    path("notifications/<int:pk>/read/", views.notification_read, name="notification-read"),
+    path("notifications/read-all/", views.notification_read_all, name="notification-read-all"),
+]
 
 urlpatterns = web_urlpatterns

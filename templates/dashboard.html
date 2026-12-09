@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h2 class="mb-4">Dashboard</h2>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2"><div class="card tk-card text-center"><div class="card-body"><div class="tk-stat">{{ stats.total }}</div><div class="small text-muted">Total reports</div></div></div></div>
+  <div class="col-6 col-md-4 col-lg-2"><div class="card tk-card text-center"><div class="card-body"><div class="tk-stat">{{ stats.lost }}</div><div class="small text-muted">Lost reports</div></div></div></div>
+  <div class="col-6 col-md-4 col-lg-2"><div class="card tk-card text-center"><div class="card-body"><div class="tk-stat">{{ stats.found }}</div><div class="small text-muted">Found reports</div></div></div></div>
+  <div class="col-6 col-md-4 col-lg-2"><div class="card tk-card text-center"><div class="card-body"><div class="tk-stat">{{ stats.potential }}</div><div class="small text-muted">Potential matches</div></div></div></div>
+  <div class="col-6 col-md-4 col-lg-2"><div class="card tk-card text-center"><div class="card-body"><div class="tk-stat">{{ stats.awaiting }}</div><div class="small text-muted">Claims awaiting response</div></div></div></div>
+  <div class="col-6 col-md-4 col-lg-2"><div class="card tk-card text-center"><div class="card-body"><div class="tk-stat">{{ stats.completed }}</div><div class="small text-muted">Completed recoveries</div></div></div></div>
+</div>
+<div class="row g-4">
+  <div class="col-lg-6"><div class="card tk-card h-100"><div class="card-body">
+    <h5>Recent reports</h5>
+    {% for r in recent_reports %}
+      <div class="d-flex justify-content-between border-bottom py-2"><span>{{ r.title }} <span class="badge bg-secondary">{{ r.get_report_type_display }}</span></span><span class="badge badge-status-{{ r.status }}">{{ r.get_status_display }}</span></div>
+    {% empty %}<p class="text-muted">No reports yet. <a href="{% url 'report-create' %}">Create one</a>.</p>{% endfor %}
+  </div></div></div>
+  <div class="col-lg-6"><div class="card tk-card h-100"><div class="card-body">
+    <h5>Recent activity <span class="badge bg-danger">{{ unread_count }} unread</span></h5>
+    {% for n in activity %}
+      <div class="border-bottom py-2"><a href="{% url 'match-detail' n.match_id %}">{{ n.title }}</a> {% if not n.is_read %}<span class="badge bg-info">new</span>{% endif %}<div class="small text-muted">{{ n.created_at|date:"M d, H:i" }}</div></div>
+    {% empty %}<p class="text-muted">No activity yet.</p>{% endfor %}
+  </div></div></div>
+</div>
+{% endblock %}
