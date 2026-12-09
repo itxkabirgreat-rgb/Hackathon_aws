@@ -203,13 +203,9 @@ def claim_match(match, user, answer):
         )
 
     with transaction.atomic():
-        # Lock both reports, then validate against fresh state so two
-        # overlapping claims cannot both pass.
-        list(
-            Report.objects.select_for_update()
-            .filter(pk__in=[lost.pk, found.pk])
-            .order_by("pk")
-        )
+        # No row-level locking on SQLite. The guard is this short
+        # transaction plus the recheck of fresh state below, so a claim that
+        # lost the race fails validation instead of proceeding.
         match.refresh_from_db()
         lost.refresh_from_db()
         found.refresh_from_db()
