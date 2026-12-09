@@ -10,13 +10,15 @@ from drf_spectacular.views import (
     SpectacularSwaggerView,
 )
 
+from reports import urls as reports_urls
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
-    path("api/", include("reports.urls")),
-    path("", include("reports.urls")),
+    path("api/", include(reports_urls.api_urlpatterns)),
+    path("", include(reports_urls.web_urlpatterns)),
 ]
 
 if settings.DEBUG:
